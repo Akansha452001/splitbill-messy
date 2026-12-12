@@ -19,8 +19,9 @@ def balances_for(expenses, members):
         amount = round_rupees(expense["amount"])
         participants = expense["participants"] or list(members)
         shares = _whole_rupee_shares(amount, participants)
-        balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person, share in zip(participants, shares):
+        payer = expense["payer"]
+        balances[payer] = round(balances[payer] + amount, 2)
+        for person, share in zip(participants, shares, strict=True):
             balances[person] = round(balances[person] - share, 2)
     return balances
 
@@ -44,7 +45,9 @@ def settle(expenses, members):
         owed, debtor = debtors[i]
         due, creditor = creditors[j]
         paid = round(min(owed, due), 2)
-        transfers.append({"from": debtor, "to": creditor, "amount": as_money(paid)})
+        transfers.append(
+            {"from": debtor, "to": creditor, "amount": as_money(paid)}
+        )
         owed = round(owed - paid, 2)
         due = round(due - paid, 2)
         debtors[i] = (owed, debtor)
