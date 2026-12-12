@@ -116,3 +116,37 @@ def test_route_helpers_reject_bad_bodies():
             {"payer": "Asha", "amount": "1.00", "description": 1},
             ["Asha"],
         )
+
+
+def test_ledger_raises_when_unbalanced(monkeypatch):
+    from app import ledger
+
+    monkeypatch.setattr(
+        ledger,
+        "_shares",
+        lambda journal, total, participants: [0] * len(participants),
+    )
+    with pytest.raises(RuntimeError, match="ledger does not balance"):
+        ledger.net_balances(
+            [
+                {
+                    "payer": "Asha",
+                    "amount": "10.00",
+                    "participants": ["Asha"],
+                }
+            ]
+        )
+
+
+def test_settle_breaks_when_paid_is_zero(monkeypatch):
+    from app import settlement_engine
+
+    monkeypatch.setattr(settlement_engine, "net_balances", lambda expenses: {})
+    monkeypatch.setattr(
+        settlement_engine,
+        "_by_outstanding",
+        lambda balances, group, positive: (
+            [(0, "Dev")] if not positive else [(0, "Asha")]
+        ),
+    )
+    assert settlement_engine.settle([], ["Dev", "Asha"]) == []
